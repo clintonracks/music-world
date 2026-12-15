@@ -217,9 +217,13 @@ async function shareMusicWorldItem({
     ? `musicworld://${kind}/${encodeURIComponent(itemId)}`
     : '';
 
+  const webShareLink = itemId
+    ? `https://bashdatplays.pages.dev/?${kind}=${encodeURIComponent(itemId)}`
+    : '';
+
   const shareText = kind === 'song'
-    ? `${title || 'Untitled Song'} by ${artist || 'a Bashdat Plays artist'}\nNOW ON BASHDAT PLAYS${shareLink ? `\nOpen in Bashdat Plays: ${shareLink}` : ''}`
-    : `${title || 'Artist'} on Bashdat Plays\nNOW ON BASHDAT PLAYS${shareLink ? `\nOpen in Bashdat Plays: ${shareLink}` : ''}`;
+    ? `${title || 'Untitled Song'} by ${artist || 'a Bashdat Plays artist'}\nNOW ON BASHDAT PLAYS${webShareLink ? `\nListen here: ${webShareLink}` : ''}${shareLink ? `\nOpen in app: ${shareLink}` : ''}`
+    : `${title || 'Artist'} on Bashdat Plays\nNOW ON BASHDAT PLAYS${webShareLink ? `\nView artist: ${webShareLink}` : ''}${shareLink ? `\nOpen in app: ${shareLink}` : ''}`;
 
   await Share.share({
     title: shareTitle,
@@ -459,9 +463,14 @@ function App() {
         return;
       }
 
-      if (link.protocol !== 'musicworld:') return;
+      const isNativeLink = link.protocol === 'musicworld:';
+      const isWebShareLink =
+        link.protocol === 'https:' &&
+        link.hostname === 'bashdatplays.pages.dev';
 
-      if (link.hostname === 'auth' && link.pathname === '/callback') {
+      if (!isNativeLink && !isWebShareLink) return;
+
+      if (isNativeLink && link.hostname === 'auth' && link.pathname === '/callback') {
         const params = new URLSearchParams(link.hash.slice(1));
         const accessToken = params.get('access_token');
         const refreshToken = params.get('refresh_token');
@@ -479,19 +488,27 @@ function App() {
         return;
       }
 
-      const itemId = decodeURIComponent(
-        link.pathname.replace(/^\/+/, '')
-      );
+      const linkKind = isWebShareLink
+        ? (link.searchParams.has('artist')
+            ? 'artist'
+            : link.searchParams.has('song')
+              ? 'song'
+              : '')
+        : link.hostname;
 
-      if (!itemId) return;
+      const itemId = isWebShareLink
+        ? (link.searchParams.get(linkKind) || '')
+        : decodeURIComponent(link.pathname.replace(/^\/+/, ''));
+
+      if (!itemId || !['artist', 'song'].includes(linkKind)) return;
 
       try {
-        if (link.hostname === 'artist') {
+        if (linkKind === 'artist') {
           await openPublicArtist({ id: itemId });
           return;
         }
 
-        if (link.hostname === 'song') {
+        if (linkKind === 'song') {
           const { data: song, error } = await supabase
             .from('songs')
             .select('*')
@@ -585,6 +602,10 @@ function App() {
     };
 
     setupListener();
+
+    if (!Capacitor.isNativePlatform()) {
+      void handleAppUrl({ url: window.location.href });
+    }
 
     return () => {
       disposed = true;
