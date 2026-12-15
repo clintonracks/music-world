@@ -567,7 +567,7 @@ function App() {
             }]
           };
 
-          await startSong(sharedSong);
+          await startSong(sharedSong, false, false);
         }
       } catch (error) {
         console.error('Bashdat Plays deep link error:', error);
@@ -3053,7 +3053,7 @@ function formatTime(ms) {
     }
   }
 
-  async function startSong(song, keepExpanded = false) {
+  async function startSong(song, keepExpanded = false, autoPlay = true) {
     setIsSongLoading(true);
     const playbackId = crypto.randomUUID();
     playbackIdRef.current = playbackId;
@@ -3182,7 +3182,7 @@ function formatTime(ms) {
           }
         };
 
-        await audio.play();
+        if (autoPlay) await audio.play();
       } else if (reuseActiveQueue && startIndex >= 0) {
         await DeviceMusic.playQueueIndex({
           index: startIndex,
@@ -3205,7 +3205,7 @@ function formatTime(ms) {
         });
       }
 
-      setIsPlaying(true);
+      setIsPlaying(Capacitor.isNativePlatform() || autoPlay);
     } catch (error) {
       setIsPlaying(false);
       console.error("Native audio playback error:", error);
