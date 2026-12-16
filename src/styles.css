@@ -5142,6 +5142,8 @@ section {
 .artistMusicStudio,
 .artistProfileStudio,
 .artistAnalyticsStudio,
+.artistAudienceStudio,
+.artistEarningsStudio,
 .artistReleaseStudio {
   position: fixed !important;
   inset: 0 !important;
@@ -5167,6 +5169,8 @@ section {
 .artistMusicStudio,
 .artistProfileStudio,
 .artistAnalyticsStudio,
+.artistAudienceStudio,
+.artistEarningsStudio,
 .artistReleaseStudio,
 .settings {
   background: #111;
