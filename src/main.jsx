@@ -3747,7 +3747,7 @@ function formatTime(ms) {
               </p>
             </div>
 
-            {!artistAuth && !artistAccount ? (
+            {!artistAccount && (!artistAuth ? (
               <div className="artistAuthChoices">
                 <button
                   className="artistAuthCard"
@@ -4030,7 +4030,8 @@ function formatTime(ms) {
                     : 'Create Artist Account'}
                 </button>
               </div>
-            )}
+            ))
+            }
 
             {!artistMusicOpen && !artistProfileOpen &&
               !artistAnalyticsOpen && !artistAudienceOpen &&
