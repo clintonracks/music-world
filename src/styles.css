@@ -5516,8 +5516,8 @@ section {
   scroll-snap-align: start;
 }
 
-/* Rising Artists: circular profile cards */
-.risingArtistsCarousel {
+/* Discover artist profile cards */
+.discoverArtistsCarousel {
   display: flex;
   gap: 14px;
   overflow-x: auto;
@@ -5528,63 +5528,79 @@ section {
   scrollbar-width: thin;
 }
 
-.risingArtistCard {
+.discoverArtistCard {
   appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 0;
-  flex: 0 0 calc((100% - 42px) / 4);
+  flex: 0 0 164px;
   min-width: 0;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  text-align: left;
+  color: #fff;
+  background: #111;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 15px;
   cursor: pointer;
   scroll-snap-align: start;
+  transition: transform 160ms ease, border-color 160ms ease;
 }
 
-.risingArtistPhoto {
-  width: clamp(56px, 17vw, 76px);
-  height: clamp(56px, 17vw, 76px);
-  border-radius: 50%;
-  overflow: hidden;
+.discoverArtistPhoto {
+  width: 100%;
+  height: 164px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #242424;
-  color: white;
-  font-size: 23px;
+  overflow: hidden;
+  background: linear-gradient(145deg,#292929,#111);
+  color: #fff;
+  font-size: 42px;
   font-weight: 800;
-  border: 2px solid rgba(227, 27, 35, 0.75);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
 }
 
-.risingArtistPhoto img {
+.discoverArtistPhoto img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.risingArtistName {
-  width: 100%;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.25;
+.discoverArtistInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 66px;
+  padding: 10px 11px 12px;
+  background: linear-gradient(135deg,#171717,#090909);
+}
+
+.discoverArtistInfo strong {
   overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.risingArtistCard:active {
-  transform: scale(0.96);
+.discoverArtistInfo small {
+  overflow: hidden;
+  color: #aaa;
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverArtistCard:active {
+  transform: scale(.97);
+  border-color: rgba(227,27,35,.75);
 }
 
 @media (min-width: 600px) {
-  .risingArtistCard {
-    flex-basis: 90px;
+  .discoverArtistCard {
+    flex-basis: 180px;
   }
 
   .discoverMusicCarousel > .onlineSongRow,
@@ -6098,4 +6114,789 @@ main.tabTransition {
   .playerLoadingSpinner {
     animation-duration: 1.8s;
   }
+}
+
+
+/* Bashdat Plays modern Search */
+.searchPage {
+  width: 100%;
+  max-width: 900px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 24px 16px 110px;
+}
+
+.searchPageHeading {
+  margin: 0 0 18px;
+}
+
+.searchPageHeading h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.searchPageHeading p {
+  margin: 5px 0 0;
+  color: var(--muted, #999);
+  font-size: 13px;
+}
+
+.compactSearch {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.searchInputWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 15px;
+  border: 1px solid var(--border, #383838);
+  border-radius: 15px;
+  background: var(--surface, #1b1b1b);
+}
+
+.searchInputIcon {
+  color: #e34b4b;
+  font-size: 27px;
+  line-height: 1;
+}
+
+.searchInputWrap input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+}
+
+.searchClear {
+  border: 0;
+  background: transparent;
+  color: #aaa;
+  font-size: 23px;
+}
+
+.searchFilters {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 17px 0;
+  scrollbar-width: none;
+}
+
+.searchFilters button {
+  flex: 0 0 auto;
+  padding: 8px 17px;
+  border: 1px solid var(--border, #444);
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.searchFilters button.active {
+  border-color: #e34b4b;
+  background: #e34b4b;
+  color: #fff;
+}
+
+.compactSearch .searchResults {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.compactSearch .searchResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 70px;
+  padding: 9px 5px;
+  border-bottom: 1px solid var(--border, #303030);
+}
+
+.searchResultMain {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.searchResultImage {
+  display: flex;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #292929;
+  color: #eee;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.searchResultImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profileResultImage {
+  border-radius: 50%;
+  background: linear-gradient(145deg, #444, #171717);
+  border: 1px solid #555;
+}
+
+.songResultImage {
+  border-radius: 10px;
+}
+
+.searchResultInfo {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.searchResultInfo b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchResultInfo small {
+  color: var(--muted, #999);
+  font-size: 12px;
+}
+
+.searchAddButton {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border, #444);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+}
+
+.searchEmpty,
+.searchStatus {
+  padding: 35px 12px;
+  color: var(--muted, #999);
+  text-align: center;
+  font-size: 13px;
+}
+
+.searchEmpty > span {
+  display: block;
+  margin-bottom: 10px;
+  color: #e34b4b;
+  font-size: 38px;
+}
+
+.searchEmpty p {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .searchPage {
+    padding: 20px 14px 100px;
+  }
+
+  .searchPageHeading h1 {
+    font-size: 25px;
+  }
+}
+
+
+/* Bashdat Plays - dark premium Search result cards */
+.compactSearch .searchResult {
+  background: linear-gradient(
+    115deg,
+    #0b0b0b 0%,
+    #181818 70%,
+    #291517 100%
+  );
+  border: 1px solid rgba(190, 190, 190, 0.18);
+  border-radius: 15px;
+  padding: 10px 12px;
+  margin: 0 0 9px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.22);
+}
+
+.compactSearch .searchResultInfo b {
+  color: #f5f5f5;
+}
+
+.compactSearch .searchResultInfo small {
+  color: #aaa;
+}
+
+.compactSearch .searchAddButton {
+  border-color: rgba(190, 190, 190, 0.28);
+  color: #eee;
+}
+
+.compactSearch .profileResultImage {
+  border-color: rgba(210, 210, 210, 0.35);
+}
+
+
+/* Compact Midnight Chrome Search cards */
+.compactSearch .searchResult {
+  min-height: 0;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+}
+
+.compactSearch .searchResultMain {
+  gap: 11px;
+}
+
+.compactSearch .searchResultImage {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+}
+
+.compactSearch .profileResultImage {
+  border-radius: 50%;
+}
+
+.compactSearch .searchResultInfo {
+  gap: 4px;
+}
+
+.compactSearch .searchResultInfo b {
+  font-size: 13px;
+}
+
+.compactSearch .searchResultInfo small {
+  font-size: 10.5px;
+}
+
+.compactSearch .searchAddButton {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+}
+
+@media (max-width: 480px) {
+  .compactSearch .searchResultImage {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Pure black Search cards */
+.compactSearch .searchResult {
+  background: #090909 !important;
+  border: 1px solid rgba(210, 210, 220, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.035),
+    0 5px 14px rgba(0,0,0,0.25);
+}
+
+.compactSearch .searchResult::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(220,220,230,0.16),
+    transparent
+  );
+}
+
+
+/* White artist names in Search results */
+.compactSearch .searchResultInfo b {
+  color: #ffffff !important;
+}
+
+
+/* Improve visibility of artist names and details on Search cards */
+.compactSearch .searchResultInfo small {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+
+
+/* Discover music cards: compact artwork, black surfaces, restrained red accents */
+.discoverTrendingCarousel,
+.discoverFreshCarousel {
+  display: flex;
+  gap: 11px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 2px 12px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.discoverTrendingCard,
+.discoverReleaseCard {
+  appearance: none;
+  flex: 0 0 min(76vw, 250px);
+  min-width: 0;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #171717, #090909);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.discoverTrendingCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  min-height: 88px;
+}
+
+.discoverTrendingRank {
+  flex: 0 0 25px;
+  color: #e34b50;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.discoverTrendingArtwork {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #292929;
+  color: #ddd;
+  font-size: 24px;
+}
+
+.discoverTrendingArtwork img,
+.discoverReleaseArtwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discoverTrendingInfo,
+.discoverReleaseInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.discoverTrendingInfo strong,
+.discoverReleaseInfo strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverTrendingInfo small,
+.discoverReleaseInfo small {
+  overflow: hidden;
+  color: #aaa;
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverTrendingInfo .discoverTrendingStreams {
+  color: #e36a6e;
+  font-size: 10px;
+}
+
+.discoverTrendingPlay {
+  flex: 0 0 auto;
+  color: #e34b50;
+  font-size: 13px;
+}
+
+.discoverReleaseCard {
+  flex-basis: min(62vw, 190px);
+  padding: 8px;
+}
+
+.discoverReleaseArtwork {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #292929, #101010);
+  color: #ddd;
+  font-size: 36px;
+}
+
+.discoverReleasePlay {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: #d92d35;
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.35);
+}
+
+.discoverReleaseInfo {
+  padding: 10px 3px 4px;
+}
+
+.discoverRecommendationHint {
+  margin: -3px 0 10px;
+  color: #aaa;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.discoverTrendingCard:active,
+.discoverReleaseCard:active {
+  transform: scale(.98);
+  border-color: rgba(227,75,80,.7);
+}
+
+@media (min-width: 600px) {
+  .discoverTrendingCard {
+    flex-basis: 260px;
+  }
+
+  .discoverReleaseCard {
+    flex-basis: 190px;
+  }
+}
+
+
+/* Compact Fresh Releases cards */
+.discoverFreshCarousel > .discoverFreshReleaseCard {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 min(70vw, 225px);
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #191919, #090909);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.discoverFreshReleaseArtwork {
+  position: relative;
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #292929;
+  color: #ddd;
+  font-size: 22px;
+}
+
+.discoverFreshReleaseArtwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discoverFreshReleasePlay {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #d92d35;
+  color: #fff;
+  font-size: 9px;
+}
+
+.discoverFreshReleaseInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.discoverFreshReleaseInfo strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverFreshReleaseInfo small {
+  overflow: hidden;
+  color: #aaa;
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverFreshReleaseCard:active {
+  transform: scale(.98);
+  border-color: rgba(227,75,80,.7);
+}
+
+@media (min-width: 600px) {
+  .discoverFreshCarousel > .discoverFreshReleaseCard {
+    flex-basis: 225px;
+  }
+}
+
+
+/* Premium Fresh Releases — vinyl-inspired design */
+.discoverFreshCarousel > .discoverFreshReleaseCard {
+  position: relative;
+  flex: 0 0 min(76vw, 245px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 88px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-left: 2px solid #d92d35;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #202020 0%, #101010 55%, #080808 100%);
+  box-shadow: 0 5px 16px rgba(0,0,0,.2);
+  color: #fff;
+  text-align: left;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.discoverFreshReleaseArtwork {
+  position: relative;
+  flex: 0 0 62px;
+  width: 62px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #303030, #111);
+  color: #ddd;
+  font-size: 25px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.35);
+}
+
+.discoverFreshReleaseArtwork img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discoverFreshVinyl {
+  position: absolute;
+  right: -13px;
+  width: 43px;
+  height: 43px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    #171717 0 2px,
+    #292929 3px 4px
+  );
+  opacity: .85;
+}
+
+.discoverFreshReleaseInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.discoverFreshDropLabel {
+  color: #ed6268;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.15px;
+}
+
+.discoverFreshReleaseInfo strong {
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverFreshArtist {
+  max-width: 100%;
+  overflow: hidden;
+  color: #aaa;
+  font-size: 10px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discoverFreshPlay {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(227,75,80,.4);
+  border-radius: 50%;
+  background: rgba(217,45,53,.14);
+  color: #ed6268;
+  font-size: 9px;
+}
+
+.discoverFreshReleaseCard:active {
+  transform: scale(.98);
+  border-color: rgba(227,75,80,.75);
+}
+
+@media (min-width: 600px) {
+  .discoverFreshCarousel > .discoverFreshReleaseCard {
+    flex-basis: 245px;
+  }
+}
+
+
+/* Listener lyrics panel */
+.fullPlayer .playerLyricsPanel {
+  width: min(90vw, 520px);
+  box-sizing: border-box;
+  margin: 28px 0 22px;
+  padding: 18px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #202020, #151515);
+  text-align: left;
+}
+.playerLyricsHeading {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 13px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  color: #f2f2f2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.playerLyricsAccent { color: #e50914; font-size: 19px; }
+.playerLyricsText {
+  color: #f1f1f1;
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.playerLyricsMessage {
+  margin: 0;
+  color: #999;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+
+/* Synchronized lyrics */
+.fullPlayer .playerLyricsSynced {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 5px 2px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+
+.fullPlayer .playerLyricsLine {
+  padding: 9px 8px;
+  margin: 3px 0;
+  color: #858585;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.65;
+  border-radius: 9px;
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+}
+
+.fullPlayer .playerLyricsLine.active {
+  color: #ffffff;
+  background: linear-gradient(90deg, rgba(229,9,20,.20), rgba(229,9,20,.04));
+  border-left: 3px solid #e50914;
+  transform: translateX(3px);
 }

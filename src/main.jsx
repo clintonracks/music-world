@@ -420,8 +420,42 @@ function App() {
   const [repeatMode, setRepeatMode] = useState('off');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playerLyricsText, setPlayerLyricsText] = useState('');
+  const [playerLyricsLoading, setPlayerLyricsLoading] = useState(false);
+  const [playerLyricsError, setPlayerLyricsError] = useState('');
+  const [playerLyricsTimedLines, setPlayerLyricsTimedLines] = useState([]);
+  const activeLyricsLineRef = useRef(null);
+
+  const parseTimestampedLyrics = text => {
+    return String(text || '').split(/\r?\n/).map(line => {
+      const match = line.match(/^\[(\d{1,2}):(\d{2})\]\s*(.*)$/);
+      if (!match) return null;
+      return {
+        time: Number(match[1]) * 60 + Number(match[2]),
+        text: match[3].trim()
+      };
+    }).filter(line => line && line.text);
+  };
+
+  const formatTimestampedLyrics = lines => {
+    return (Array.isArray(lines) ? lines : []).map(line => {
+      const seconds = Math.max(0, Number(line.time) || 0);
+      const minutes = Math.floor(seconds / 60);
+      const remainder = Math.floor(seconds % 60);
+      return `[${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}] ${line.text || ''}`;
+    }).join('\n');
+  };
+
+  const activeLyricsIndex = playerLyricsTimedLines.reduce(
+    (active, line, index) => Number(line.time) <= currentTime ? index : active,
+    -1
+  );
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [searchFilter, setSearchFilter] = useState('All');
+  const [directoryResults, setDirectoryResults] = useState([]);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [favoriteSongs, setFavoriteSongs] = useState([]);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -448,6 +482,57 @@ function App() {
   const [artistAuthPassword, setArtistAuthPassword] = useState('');
   const [artistAuthName, setArtistAuthName] = useState('');
   const [artistAuthCountry, setArtistAuthCountry] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadLyrics() {
+      const songId = playing?.id;
+      setPlayerLyricsText('');
+      setPlayerLyricsTimedLines([]);
+      setPlayerLyricsError('');
+
+      if (!songId) {
+        setPlayerLyricsLoading(false);
+        return;
+      }
+
+      setPlayerLyricsLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('song_lyrics')
+          .select('lyrics_text, timed_lines')
+          .eq('song_id', songId)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!cancelled) {
+          setPlayerLyricsText(data?.lyrics_text || '');
+          setPlayerLyricsTimedLines(
+            Array.isArray(data?.timed_lines) ? data.timed_lines : []
+          );
+        }
+      } catch (error) {
+        console.error('Player lyrics loading error:', error);
+        if (!cancelled) setPlayerLyricsError('Lyrics could not be loaded right now.');
+      } finally {
+        if (!cancelled) setPlayerLyricsLoading(false);
+      }
+    }
+
+    void loadLyrics();
+    return () => { cancelled = true; };
+  }, [playing?.id]);
+
+
+  useEffect(() => {
+    if (!expandedPlayer || activeLyricsIndex < 0) return;
+
+    activeLyricsLineRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+  }, [activeLyricsIndex, expandedPlayer]);
 
   useEffect(() => {
     let listenerHandle = null;
@@ -868,11 +953,19 @@ function App() {
       if (!user) {
         setArtistAccount(null);
         setFavoriteSongs([]);
+        setRecentlyPlayedSongs([]);
+        setListenerCountryPreference('');
         localStorage.removeItem('musicWorldArtistAccount');
         return;
       }
 
       const isArtist = user.user_metadata?.accountType === 'artist';
+      setListenerCountryPreference(
+        user.user_metadata?.accountType === 'artist'
+          ? ''
+          : (user.user_metadata?.country || '')
+      );
+
 
       if (!isArtist) {
         loadFavoriteSongs(user.id);
@@ -995,6 +1088,13 @@ const [editingReleaseTitle, setEditingReleaseTitle] = useState('');
 const [editingTrackId, setEditingTrackId] = useState(null);
 const [editingTrackTitle, setEditingTrackTitle] = useState('');
 const [releaseActionLoading, setReleaseActionLoading] = useState(false);
+
+const [lyricsEditorSongId, setLyricsEditorSongId] = useState(null);
+const [lyricsEditorSongTitle, setLyricsEditorSongTitle] = useState('');
+const [lyricsEditorText, setLyricsEditorText] = useState('');
+const [lyricsEditorAuthorized, setLyricsEditorAuthorized] = useState(false);
+const [lyricsEditorLoading, setLyricsEditorLoading] = useState(false);
+
 
 
 const [artistReleaseDraft, setArtistReleaseDraft] = useState(() => {
@@ -1262,6 +1362,80 @@ const saveTrackTitle = async (releaseId, songId, title) => {
     alert('Could not update track title: ' + (error.message || error));
   } finally {
     setReleaseActionLoading(false);
+  }
+};
+
+
+const openTrackLyricsEditor = async (songId, title) => {
+  if (!artistAccount?.id) {
+    return alert('Please sign in to your artist account.');
+  }
+
+  setLyricsEditorSongId(songId);
+  setLyricsEditorSongTitle(title || 'Untitled Track');
+  setLyricsEditorText('');
+  setLyricsEditorAuthorized(false);
+  setLyricsEditorLoading(true);
+
+  try {
+    const { data, error } = await supabase
+      .from('song_lyrics')
+      .select('lyrics_text, timed_lines')
+      .eq('song_id', songId)
+      .maybeSingle();
+
+    if (error) throw error;
+    setLyricsEditorText(
+      Array.isArray(data?.timed_lines) && data.timed_lines.length
+        ? formatTimestampedLyrics(data.timed_lines)
+        : (data?.lyrics_text || '')
+    );
+  } catch (error) {
+    alert('Could not load lyrics: ' + (error.message || error));
+    setLyricsEditorSongId(null);
+  } finally {
+    setLyricsEditorLoading(false);
+  }
+};
+
+const saveTrackLyrics = async () => {
+  if (!artistAccount?.id) {
+    return alert('Please sign in to your artist account.');
+  }
+
+  if (!lyricsEditorAuthorized) {
+    return alert('Please confirm that you own or are authorized to share these lyrics.');
+  }
+
+  if (!lyricsEditorText.trim()) {
+    return alert('Enter the lyrics before saving.');
+  }
+
+  setLyricsEditorLoading(true);
+
+  try {
+    const { error } = await supabase
+      .from('song_lyrics')
+      .upsert(
+        {
+          song_id: lyricsEditorSongId,
+          lyrics_text: lyricsEditorText.trim(),
+          timed_lines: parseTimestampedLyrics(lyricsEditorText)
+        },
+        { onConflict: 'song_id' }
+      );
+
+    if (error) throw error;
+
+    alert('Lyrics saved successfully.');
+    setLyricsEditorSongId(null);
+    setLyricsEditorSongTitle('');
+    setLyricsEditorText('');
+    setLyricsEditorAuthorized(false);
+  } catch (error) {
+    alert('Could not save lyrics: ' + (error.message || error));
+  } finally {
+    setLyricsEditorLoading(false);
   }
 };
 
@@ -2137,6 +2311,58 @@ const [accountInfoOpen, setAccountInfoOpen] = useState(false);
   const [onlineSongs, setOnlineSongs] = useState([]);
   const [spotlightArtist, setSpotlightArtist] = useState(null);
   const [risingArtists, setRisingArtists] = useState([]);
+  const [discoverArtists, setDiscoverArtists] = useState([]);
+  const [discoverArtistProfiles, setDiscoverArtistProfiles] = useState([]);
+  const [listenerCountryPreference, setListenerCountryPreference] = useState('');
+
+
+  const recommendedSongs = (() => {
+    const profileMap = new Map(
+      discoverArtistProfiles.map(profile => [
+        String(profile.id),
+        profile
+      ])
+    );
+
+    const history = [...favoriteSongs, ...recentlyPlayedSongs];
+    const playedIds = new Set(
+      history.map(song => String(song.id)).filter(Boolean)
+    );
+
+    const genreWeights = new Map();
+    const countryWeights = new Map();
+
+    history.forEach(song => {
+      const profile = profileMap.get(String(song.artist_id));
+      const genre = String(profile?.genre || song.genre || '').trim().toLowerCase();
+      const country = String(profile?.country || song.country || '').trim().toLowerCase();
+
+      if (genre) genreWeights.set(genre, (genreWeights.get(genre) || 0) + 1);
+      if (country) countryWeights.set(country, (countryWeights.get(country) || 0) + 1);
+    });
+
+    const preferredCountry = listenerCountryPreference.trim().toLowerCase();
+
+    return onlineSongs
+      .filter(song => !playedIds.has(String(song.id)))
+      .map((song, index) => {
+        const profile = profileMap.get(String(song.artist_id));
+        const genre = String(profile?.genre || song.genre || '').trim().toLowerCase();
+        const country = String(profile?.country || song.country || '').trim().toLowerCase();
+
+        let score = 0;
+        if (genre) score += (genreWeights.get(genre) || 0) * 5;
+        if (country) score += (countryWeights.get(country) || 0) * 3;
+        if (preferredCountry && country === preferredCountry) score += 4;
+        score += Math.min(Number(song.weeklyStreams || 0), 1000) / 1000;
+        score += Math.max(0, 0.01 - index * 0.0001);
+
+        return { song, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map(item => item.song);
+  })();
 
   const spotlightWeekday = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Africa/Lusaka',
@@ -2330,6 +2556,8 @@ async function loadOnlineSongs() {
           throw new Error(profilesError.message);
         }
 
+        setDiscoverArtistProfiles(profiles || []);
+
         const publishedArtistIds = new Set(
           songsWithUrls
             .map(song => song.artist_id)
@@ -2449,6 +2677,79 @@ async function loadOnlineSongs() {
   }, []);
 
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDiscoverArtists() {
+      try {
+        const { data: publicProfiles, error: publicError } = await supabase
+          .from('public_profiles')
+          .select('id, display_name, account_type, country')
+          .eq('is_discoverable', true)
+          .eq('account_type', 'artist')
+          .order('display_name', { ascending: true })
+          .limit(60);
+
+        if (publicError) throw publicError;
+
+        const directory = publicProfiles || [];
+        const ids = directory.map(profile => profile.id).filter(Boolean);
+        let profileMap = new Map();
+
+        if (ids.length) {
+          const { data, error } = await supabase
+            .from('artist_profiles')
+            .select('id, name, genre, country, bio, photo_url')
+            .in('id', ids);
+
+          if (error) throw error;
+          profileMap = new Map(
+            (data || []).map(profile => [String(profile.id), profile])
+          );
+        }
+
+        const cards = await Promise.all(directory.map(async publicProfile => {
+          const saved = profileMap.get(String(publicProfile.id)) || {};
+          let photo = null;
+
+          if (saved.photo_url) {
+            try {
+              const { data, error } = await supabase.storage
+                .from('music')
+                .createSignedUrl(saved.photo_url, 3600);
+
+              if (error) {
+                console.error('Discover artist photo error:', error.message);
+              } else {
+                photo = data?.signedUrl || null;
+              }
+            } catch (error) {
+              console.error('Discover artist photo error:', error);
+            }
+          }
+
+          return {
+            ...saved,
+            id: publicProfile.id,
+            name: saved.name || publicProfile.display_name || 'Artist',
+            country: saved.country || publicProfile.country || '',
+            genre: saved.genre || '',
+            photo
+          };
+        }));
+
+        if (!cancelled) setDiscoverArtists(cards);
+      } catch (error) {
+        console.error('Unable to load Discover artists:', error);
+        if (!cancelled) setDiscoverArtists([]);
+      }
+    }
+
+    loadDiscoverArtists();
+    return () => { cancelled = true; };
+  }, []);
+
+
   const [playlists, setPlaylists] = useState([]);
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const [activePlaylistId, setActivePlaylistId] = useState(null);
@@ -2485,23 +2786,122 @@ async function loadOnlineSongs() {
 
   const filteredSearch = useMemo(() => {
     const q = search.trim().toLowerCase();
+    if (!q) return [];
 
-    const onlineSongResults = onlineSongs
-      .filter(song =>
-        !q ||
-        `${song.title || ''} ${song.artist || ''}`
-          .toLowerCase()
-          .includes(q)
-      )
-      .map(song => ({
-        ...song,
-        name: song.artist || 'Unknown Artist',
-        song: song.title || 'Unknown Song',
-        searchType: 'online'
-      }));
+    const songs = searchFilter === 'All' || searchFilter === 'Songs'
+      ? onlineSongs
+          .filter(song =>
+            `${song.title || ''} ${song.artist || ''}`
+              .toLowerCase().includes(q)
+          )
+          .map(song => ({
+            ...song,
+            name: song.artist || 'Unknown Artist',
+            song: song.title || 'Unknown Song',
+            searchType: 'online'
+          }))
+      : [];
 
-    return onlineSongResults;
-  }, [search, onlineSongs]);
+    const profiles = searchFilter === 'All'
+      ? directoryResults
+      : directoryResults.filter(profile =>
+          profile.account_type ===
+          (searchFilter === 'Artists' ? 'artist' : 'user')
+        );
+
+    return [...songs, ...profiles];
+  }, [search, searchFilter, onlineSongs, directoryResults]);
+
+  useEffect(() => {
+    const q = search.trim();
+
+    if (!q || searchFilter === 'Songs') {
+      setDirectoryResults([]);
+      setDirectoryLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function searchPublicProfiles() {
+      setDirectoryLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from('public_profiles')
+          .select('id, display_name, account_type, country')
+          .eq('is_discoverable', true)
+          .ilike('display_name', `%${q}%`)
+          .limit(30);
+
+        if (error) throw error;
+
+        const profiles = data || [];
+        const artistIds = profiles
+          .filter(profile => profile.account_type === 'artist')
+          .map(profile => profile.id)
+          .filter(Boolean);
+
+        let photoByArtistId = new Map();
+
+        if (artistIds.length) {
+          const { data: artistProfiles, error: artistError } = await supabase
+            .from('artist_profiles')
+            .select('id, photo_url')
+            .in('id', artistIds);
+
+          if (artistError) throw artistError;
+
+          const photos = await Promise.all(
+            (artistProfiles || []).map(async profile => {
+              if (!profile.photo_url) {
+                return [String(profile.id), null];
+              }
+
+              try {
+                const { data: photoData, error: photoError } =
+                  await supabase.storage
+                    .from('music')
+                    .createSignedUrl(profile.photo_url, 3600);
+
+                if (photoError) {
+                  console.error('Search artist photo error:', photoError.message);
+                  return [String(profile.id), null];
+                }
+
+                return [String(profile.id), photoData?.signedUrl || null];
+              } catch (photoError) {
+                console.error('Search artist photo error:', photoError);
+                return [String(profile.id), null];
+              }
+            })
+          );
+
+          photoByArtistId = new Map(photos);
+        }
+
+        const profilesWithPhotos = profiles.map(profile => ({
+          ...profile,
+          photo_url: profile.account_type === 'artist'
+            ? photoByArtistId.get(String(profile.id)) || null
+            : null
+        }));
+
+        if (!cancelled) setDirectoryResults(profilesWithPhotos);
+      } catch (error) {
+        console.error('Public profile search error:', error.message);
+        if (!cancelled) setDirectoryResults([]);
+      } finally {
+        if (!cancelled) setDirectoryLoading(false);
+      }
+    }
+
+    searchPublicProfiles();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [search, searchFilter]);
 
   const filteredDeviceMusic = useMemo(() => {
     const q = deviceMusicSearch.trim().toLowerCase();
@@ -2873,12 +3273,13 @@ async function loadOnlineSongs() {
     await finishSeek(event.clientX);
   }
 
-function formatTime(ms) {
-    if (!ms || !Number.isFinite(ms)) return "0:00";
-    const totalSeconds = Math.floor(ms / 1000);
+function formatTime(seconds) {
+    const value = Number(seconds);
+    if (!Number.isFinite(value) || value < 0) return "0:00";
+    const totalSeconds = Math.floor(value);
     const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    const remainingSeconds = totalSeconds % 60;
+    return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
   }
 
 
@@ -3068,7 +3469,7 @@ function formatTime(ms) {
     }
 
     setCurrentTime(0);
-    setDuration(song?.duration || 0);
+    setDuration(Number(song?.duration || 0) / 1000);
 
     if (!song?.uri) {
       setIsPlaying(false);
@@ -4742,6 +5143,21 @@ function formatTime(ms) {
                 return;
               }
 
+              const { error: directoryError } = await supabase
+                .from('public_profiles')
+                .upsert({
+                  id: artistAccount.id,
+                  display_name: profile.name,
+                  account_type: 'artist',
+                  country: profile.country,
+                  is_discoverable: true,
+                  updated_at: profile.updatedAt
+                });
+
+              if (directoryError) {
+                console.error('Artist directory update error:', directoryError.message);
+              }
+
               setArtistProfile(profile);
               const persistentProfile = {
                 ...profile,
@@ -6278,6 +6694,17 @@ function formatTime(ms) {
 
                                     <button
                                       type="button"
+                                      disabled={releaseActionLoading || lyricsEditorLoading}
+                                      onClick={() => openTrackLyricsEditor(
+                                        songId,
+                                        track.title || `Track ${index + 1}`
+                                      )}
+                                    >
+                                      Edit Lyrics
+                                    </button>
+
+                                    <button
+                                      type="button"
                                       disabled={releaseActionLoading}
                                       onClick={() => setTrackPublished(
                                         release.id,
@@ -6296,6 +6723,55 @@ function formatTime(ms) {
                                       Delete Track
                                     </button>
                                   </div>
+
+                                  {lyricsEditorSongId === songId && (
+                                    <div className="artistLyricsEditor">
+                                      <div className="artistLyricsEditorHeader">
+                                        <div>
+                                          <small>LYRICS EDITOR</small>
+                                          <strong>{lyricsEditorSongTitle}</strong>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => setLyricsEditorSongId(null)}
+                                        >
+                                          Close
+                                        </button>
+                                      </div>
+
+                                      {lyricsEditorLoading ? (
+                                        <p>Loading lyrics...</p>
+                                      ) : (
+                                        <>
+                                          <textarea
+                                            value={lyricsEditorText}
+                                            onChange={event => setLyricsEditorText(event.target.value)}
+                                            placeholder="Write or paste your song lyrics here..."
+                                            rows={10}
+                                            maxLength={30000}
+                                          />
+
+                                          <label className="artistLyricsAuthorization">
+                                            <input
+                                              type="checkbox"
+                                              checked={lyricsEditorAuthorized}
+                                              onChange={event => setLyricsEditorAuthorized(event.target.checked)}
+                                            />
+                                            I own or am authorized to share these lyrics.
+                                          </label>
+
+                                          <button
+                                            type="button"
+                                            className="primary"
+                                            disabled={lyricsEditorLoading || !lyricsEditorAuthorized || !lyricsEditorText.trim()}
+                                            onClick={saveTrackLyrics}
+                                          >
+                                            {lyricsEditorLoading ? 'Saving...' : 'Save Lyrics'}
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })
@@ -6411,51 +6887,48 @@ function formatTime(ms) {
               )}
             </Section>
 
-            <Section title="🔥 Trending Now">
+            <Section title="🔥 Trending Songs">
               {onlineSongs.some(song => song.weeklyStreams > 0) ? (
-                <div className="chartList discoverMusicCarousel">
+                <div className="discoverMusicCarousel discoverTrendingCarousel">
                   {onlineSongs
                     .filter(song => song.weeklyStreams > 0)
                     .sort((a, b) => b.weeklyStreams - a.weeklyStreams)
                     .slice(0, 7)
                     .map(song => (
-                    <div
-                      className="row onlineSongRow"
-                      key={`trending-${song.id}`}
-                      onClick={() => {
-                        if (!song.audioUrl) {
-                          alert('This song is not available for playback yet.');
-                          return;
-                        }
+                      <button
+                        className="discoverTrendingCard"
+                        key={`trending-${song.id}`}
+                        type="button"
+                        onClick={() => {
+                          if (!song.audioUrl) {
+                            alert('This song is not available for playback yet.');
+                            return;
+                          }
+                          startSong({
+                            ...song,
+                            uri: song.audioUrl,
+                            title: song.title,
+                            artist: song.artist,
+                            album: 'Bashdat Plays',
+                            artwork: song.artworkUrl
+                          });
+                        }}
+                      >
+                                                <span className="discoverTrendingArtwork">
+                          {song.artworkUrl ? (
+                            <img src={song.artworkUrl} alt="" />
+                          ) : (
+                            '♫'
+                          )}
+                        </span>
+                        <span className="discoverTrendingInfo">
+                          <strong>{song.title || 'Untitled Song'}</strong>
+                          <small>{song.artist || 'Unknown Artist'}</small>
 
-                        startSong({
-                          ...song,
-                          uri: song.audioUrl,
-                          title: song.title,
-                          artist: song.artist,
-                          album: 'Bashdat Plays',
-                          artwork: song.artworkUrl
-                        });
-                      }}
-                      role="button"
-                      tabIndex="0"
-                    >
-                      <div className="avatar">
-                        {song.artworkUrl ? (
-                          <img src={song.artworkUrl} alt="" />
-                        ) : (
-                          song.artist?.[0] || '♪'
-                        )}
-                      </div>
-
-                      <div className="meta">
-                        <b>{song.title}</b>
-                        <small>
-                          {song.artist || 'Unknown Artist'} · {song.weeklyStreams} streams this week
-                        </small>
-                      </div>
-                    </div>
-                  ))}
+                        </span>
+                        <span className="discoverTrendingPlay">▶</span>
+                      </button>
+                    ))}
                 </div>
               ) : (
                 <div className="empty">
@@ -6466,59 +6939,55 @@ function formatTime(ms) {
               )}
             </Section>
 
-            <Section title="🚀 Rising Artists">
-              {risingArtists.length > 0 ? (
-                <div className="risingArtistsCarousel">
-                  {risingArtists.map(artist => (
+            <Section title="🎤 Artists You May Know">
+              {discoverArtists.length > 0 ? (
+                <div className="discoverArtistsCarousel">
+                  {discoverArtists.map(artist => (
                     <button
-                      className="risingArtistCard"
-                      key={`rising-${artist.id}`}
+                      className="discoverArtistCard"
+                      key={`discover-artist-${artist.id}`}
                       type="button"
                       onClick={() => openPublicArtist(artist)}
                       aria-label={`Open ${artist.name || 'artist'} profile`}
                     >
-                      <span className="risingArtistPhoto">
+                      <span className="discoverArtistPhoto">
                         {artist.photo ? (
-                          <img
-                            src={artist.photo}
-                            alt={artist.name || 'Artist'}
-                          />
+                          <img src={artist.photo} alt={artist.name || 'Artist'} />
                         ) : (
                           artist.name?.[0]?.toUpperCase() || '♪'
                         )}
                       </span>
-                      <span className="risingArtistName">
-                        {artist.name || 'Artist'}
+                      <span className="discoverArtistInfo">
+                        <strong>{artist.name || 'Artist'}</strong>
+                        <small>
+                          {[artist.genre, artist.country].filter(Boolean).join(' · ') || 'Discover this artist'}
+                        </small>
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="empty">
-                  <div>🚀</div>
-                  <h2>Artists are getting ready</h2>
-                  <p>Artists with published music will appear here.</p>
+                  <div>🎤</div>
+                  <h2>New artists are on the way</h2>
+                  <p>Discoverable artist profiles will appear here, even before their first release.</p>
                 </div>
               )}
             </Section>
 
             <Section title="🆕 Fresh Releases">
               {onlineSongs.length > 0 ? (
-                <div className="cards discoverFreshCarousel">
+                <div className="discoverFreshCarousel">
                   {onlineSongs.slice(0, 6).map(song => (
-                    <Track
+                    <button
+                      className="discoverFreshReleaseCard"
                       key={`fresh-${song.id}`}
-                      a={{
-                        name: song.artist || 'Unknown Artist',
-                        song: song.title || 'Unknown Song',
-                        artwork: song.artworkUrl
-                      }}
-                      onPlay={() => {
+                      type="button"
+                      onClick={() => {
                         if (!song.audioUrl) {
                           alert('This song is not available for playback yet.');
                           return;
                         }
-
                         startSong({
                           ...song,
                           uri: song.audioUrl,
@@ -6528,7 +6997,24 @@ function formatTime(ms) {
                           artwork: song.artworkUrl
                         });
                       }}
-                    />
+                    >
+                      <span className="discoverFreshReleaseArtwork">
+                        {song.artworkUrl ? (
+                          <img src={song.artworkUrl} alt="" />
+                        ) : (
+                          '♫'
+                        )}
+                        <span className="discoverFreshVinyl"></span>
+                      </span>
+                      <span className="discoverFreshReleaseInfo">
+                        <small className="discoverFreshDropLabel">FRESH DROP</small>
+                        <strong>{song.title || 'Untitled Song'}</strong>
+                        <small className="discoverFreshArtist">
+                          {song.artist || 'Unknown Artist'}
+                        </small>
+                      </span>
+                      <span className="discoverFreshPlay">▶</span>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -6539,6 +7025,62 @@ function formatTime(ms) {
                 </div>
               )}
             </Section>
+            <Section title="✨ Recommended for You">
+              {recommendedSongs.length > 0 ? (
+                <>
+                  <p className="discoverRecommendationHint">
+                    {favoriteSongs.length || recentlyPlayedSongs.length
+                      ? 'Picked using your listening history and music preferences.'
+                      : listenerCountryPreference
+                        ? `A fresh mix, with releases from ${listenerCountryPreference} prioritised.`
+                        : 'Start listening and saving favourites to personalise your picks.'}
+                  </p>
+                  <div className="discoverFreshCarousel discoverRecommendationCarousel">
+                    {recommendedSongs.map(song => (
+                      <button
+                        className="discoverReleaseCard"
+                        key={`recommended-${song.id}`}
+                        type="button"
+                        onClick={() => {
+                          if (!song.audioUrl) {
+                            alert('This song is not available for playback yet.');
+                            return;
+                          }
+                          startSong({
+                            ...song,
+                            uri: song.audioUrl,
+                            title: song.title,
+                            artist: song.artist,
+                            album: 'Bashdat Plays',
+                            artwork: song.artworkUrl
+                          });
+                        }}
+                      >
+                        <span className="discoverReleaseArtwork">
+                          {song.artworkUrl ? (
+                            <img src={song.artworkUrl} alt="" />
+                          ) : (
+                            '♫'
+                          )}
+                          <span className="discoverReleasePlay">▶</span>
+                        </span>
+                        <span className="discoverReleaseInfo">
+                          <strong>{song.title || 'Untitled Song'}</strong>
+                          <small>{song.artist || 'Unknown Artist'}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="empty">
+                  <div>✨</div>
+                  <h2>More music is on the way</h2>
+                  <p>New releases will appear here as more artists publish their music.</p>
+                </div>
+              )}
+            </Section>
+
 
             <Section title={spotlightTitle}>
               {isSpotlightDay && spotlightArtist ? (
@@ -8568,59 +9110,146 @@ function formatTime(ms) {
 
       </main>
 
-      {searchOpen && tab === 'Search' && (
+      {searchOpen && tab === 'Search' && !publicArtistOpen && (
         <main className="searchPage">
-          <div className="compactSearch">
-          <input
-            autoFocus
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search artists, songs..."
-          />
-
-          <div className="searchResults">
-            {filteredSearch.map(a => (
-              <div
-                className="searchResult"
-                key={a.searchType === 'online' ? `online-${a.id}` : `artist-${a.rank}`}
-              >
-                <button
-                  onClick={() => {
-                    if (a.searchType === 'online') {
-                      startSong({
-                        ...a,
-                        uri: a.audioUrl,
-                        title: a.title,
-                        artist: a.artist,
-                        album: 'Bashdat Plays',
-                        artwork: a.artworkUrl
-                      });
-                    } else {
-                      startSong(a);
-                    }
-
-                  }}
-                >
-                  <span>
-                    <b>{a.song}</b>
-                    <small>{a.name}</small>
-                  </span>
-                </button>
-
-                <button onClick={() => addToPlaylist(a)}>
-                  ＋
-                </button>
-              </div>
-            ))}
-
-            {filteredSearch.length === 0 && (
-              <p>No music found.</p>
-            )}
+          <div className="searchPageHeading">
+            <h1>Search</h1>
+            <p>Discover music, artists and people.</p>
           </div>
+
+          <div className="compactSearch">
+            <div className="searchInputWrap">
+              <span className="searchInputIcon">⌕</span>
+              <input
+                autoFocus
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search songs, artists, people..."
+              />
+              {search && (
+                <button
+                  className="searchClear"
+                  type="button"
+                  onClick={() => setSearch('')}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="searchFilters">
+              {['All', 'Songs', 'Artists', 'Users'].map(filter => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={searchFilter === filter ? 'active' : ''}
+                  onClick={() => setSearchFilter(filter)}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+
+            <div className="searchResults">
+              {!search.trim() ? (
+                <div className="searchEmpty">
+                  <span>⌕</span>
+                  <p>Search for your favourite music, artists or people.</p>
+                </div>
+              ) : directoryLoading ? (
+                <p className="searchStatus">Searching...</p>
+              ) : filteredSearch.length === 0 ? (
+                <p className="searchStatus">No results found.</p>
+              ) : (
+                filteredSearch.map((result, index) => {
+                  if (result.searchType === 'online') {
+                    const artwork = result.artworkUrl || result.artwork;
+
+                    return (
+                      <div className="searchResult" key={`song-${result.id || index}`}>
+                        <button
+                          className="searchResultMain"
+                          type="button"
+                          onClick={() => startSong({
+                            ...result,
+                            uri: result.audioUrl,
+                            title: result.song || result.title,
+                            artist: result.artist,
+                            album: 'Bashdat Plays',
+                            artwork: result.artworkUrl
+                          })}
+                        >
+                          <span className="searchResultImage songResultImage">
+                            {artwork ? (
+                              <img src={artwork} alt="" />
+                            ) : (
+                              <span>♫</span>
+                            )}
+                          </span>
+                          <span className="searchResultInfo">
+                            <b>{result.song || result.title}</b>
+                            <small>♫ Song · {result.name}</small>
+                          </span>
+                        </button>
+                        <button
+                          className="searchAddButton"
+                          type="button"
+                          onClick={() => addToPlaylist(result)}
+                          aria-label="Add to playlist"
+                        >
+                          ＋
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const isArtist = result.account_type === 'artist';
+                  const profileName = result.display_name || 'Unnamed profile';
+
+                  return (
+                    <div className="searchResult" key={`profile-${result.id}`}>
+                      <button
+                        className="searchResultMain"
+                        type="button"
+                        onClick={() => {
+                          if (isArtist) {
+                            openPublicArtist({
+                              id: result.id,
+                              name: profileName,
+                              artistName: profileName,
+                              country: result.country || ''
+                            });
+                          } else {
+                            alert('Public member profiles are coming in the next stage.');
+                          }
+                        }}
+                      >
+                        <span className="searchResultImage profileResultImage">
+                          {result.photo_url || result.avatar_url ? (
+                            <img
+                              src={result.photo_url || result.avatar_url}
+                              alt=""
+                            />
+                          ) : (
+                            <span>{profileName.trim().charAt(0).toUpperCase()}</span>
+                          )}
+                        </span>
+                        <span className="searchResultInfo">
+                          <b>{profileName}</b>
+                          <small>
+                            {isArtist ? '🎤 Artist' : '👤 User'}
+                            {result.country ? ` · ${result.country}` : ''}
+                          </small>
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </main>
       )}
-
       {!artistOpen && !publicArtistOpen && (
         <nav className="bottomNav">
           {['Discover', 'Search', 'Charts', 'Library', 'Profile'].map(x => (
@@ -8936,6 +9565,39 @@ function formatTime(ms) {
           )}
 
                     </div>
+
+          <section className="playerLyricsPanel" aria-label="Song lyrics">
+            <div className="playerLyricsHeading">
+              <span>LYRICS</span>
+              <span className="playerLyricsAccent">♪</span>
+            </div>
+
+            {playerLyricsLoading ? (
+              <p className="playerLyricsMessage">Loading lyrics...</p>
+            ) : playerLyricsError ? (
+              <p className="playerLyricsMessage">{playerLyricsError}</p>
+            ) : playerLyricsTimedLines.length ? (
+              <div className="playerLyricsSynced">
+                {playerLyricsTimedLines.map((line, index) => (
+                  <div
+                    key={`${line.time}-${index}`}
+                    ref={index === activeLyricsIndex ? activeLyricsLineRef : null}
+                    className={`playerLyricsLine ${
+                      index === activeLyricsIndex ? 'active' : ''
+                    }`}
+                  >
+                    {line.text}
+                  </div>
+                ))}
+              </div>
+            ) : playerLyricsText ? (
+              <div className="playerLyricsText">{playerLyricsText}</div>
+            ) : (
+              <p className="playerLyricsMessage">
+                Lyrics haven't been added for this song yet.
+              </p>
+            )}
+          </section>
 
           <button
             className="closeFull"
