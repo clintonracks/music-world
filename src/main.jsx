@@ -1782,7 +1782,7 @@ async function loadArtistFollowState(artistId) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user || user.user_metadata?.accountType === 'artist') {
+    if (!user) {
       setArtistFollowing(false);
       return;
     }
@@ -1849,11 +1849,28 @@ async function toggleArtistFollow(artistId) {
   if (!artistId) return false;
 
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser();
 
-    if (!user || user.user_metadata?.accountType === 'artist') {
+    if (authError) {
+      throw new Error('Authentication check failed: ' + authError.message);
+    }
+
+    if (!user) {
+      alert('Follow diagnostic: Supabase cannot find an active login session. Please sign in again.');
       return false;
     }
+
+    if (user.id === artistId) {
+      alert("You can't follow your own artist profile.");
+      return false;
+    }
+
+    console.log('Follow diagnostic:', {
+      artistId,
+      followerId: user.id,
+      accountType: user.user_metadata?.accountType || 'not set'
+    });
 
     const { data: existing, error: checkError } =
       await supabase
@@ -1877,6 +1894,8 @@ async function toggleArtistFollow(artistId) {
       if (error) {
         throw new Error(error.message);
       }
+
+      setArtistFollowing(false);
     } else {
       const { error } = await supabase
         .from('artist_followers')
@@ -1888,11 +1907,11 @@ async function toggleArtistFollow(artistId) {
       if (error) {
         throw new Error(error.message);
       }
+
+      setArtistFollowing(true);
     }
 
     await loadArtistFollowerCount(artistId);
-    await loadArtistFollowState(artistId);
-
     return true;
   } catch (error) {
     console.error(
@@ -1901,7 +1920,7 @@ async function toggleArtistFollow(artistId) {
     );
 
     alert(
-      'Unable to update follow right now.\\n\\n' +
+      'Unable to update follow right now.\n\n' +
       (error?.message || String(error))
     );
 
@@ -8646,6 +8665,29 @@ function formatTime(seconds) {
                     setSignedIn(true);
                     setShowSignIn(false);
                     setListenerPassword('');
+
+                    if (pendingFollowArtist) {
+                      const followed = await toggleArtistFollow(
+                        pendingFollowArtist.id
+                      );
+
+                      if (followed) {
+                        setPublicArtist(current =>
+                          current
+                            ? {
+                                ...current,
+                                ...pendingFollowArtist
+                              }
+                            : pendingFollowArtist
+                        );
+                        setPublicArtistOpen(true);
+                        await loadPublicArtistStats(
+                          pendingFollowArtist.id
+                        );
+                      }
+
+                      setPendingFollowArtist(null);
+                    }
                   }
                 }}
               >
@@ -9599,15 +9641,6 @@ function formatTime(seconds) {
             )}
           </section>
 
-          <button
-            className="closeFull"
-            onClick={() => {
-              setPlaying(null);
-              setExpandedPlayer(false);
-            }}
-          >
-            Close Player
-          </button>
         </div>
       )}
 
