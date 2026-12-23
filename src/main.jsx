@@ -3067,8 +3067,9 @@ async function loadOnlineSongs() {
               currentUri: playing.uri
             };
 
-        const nextTime = Number(state.currentTime);
-        const nextDuration = Number(state.duration);
+        const nativePlayback = Capacitor.isNativePlatform();
+        const nextTime = Number(state.currentTime) / (nativePlayback ? 1000 : 1);
+        const nextDuration = Number(state.duration) / (nativePlayback ? 1000 : 1);
 
         if (Number.isFinite(nextTime) && nextTime >= 0) {
           setCurrentTime(nextTime);
