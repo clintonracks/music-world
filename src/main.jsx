@@ -2318,7 +2318,12 @@ const [accountInfoOpen, setAccountInfoOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem('musicWorldTheme');
+    return ['dark', 'midnight', 'light'].includes(savedTheme)
+      ? savedTheme
+      : 'dark';
+  });
   const [font, setFont] = useState('system');
   const [fontStyle, setFontStyle] = useState('normal');
   const [fontSize, setFontSize] = useState('medium'); 
@@ -3031,6 +3036,7 @@ async function loadOnlineSongs() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('musicWorldTheme', theme);
   }, [theme]);
 
   useEffect(() => {
@@ -8732,14 +8738,14 @@ function formatTime(seconds) {
 
               <span className="artistDashboardLabel">ACCOUNT</span>
               <h1>Change Password</h1>
-              <p>Update your password for this device.</p>
+              <p>Update the password for your Bashdat Plays account.</p>
             </div>
 
             <div className="artistProfileSection">
               <div className="artistProfileSectionTitle">
                 <div>
                   <h2>Password</h2>
-                  <small>For the current offline account</small>
+                  <small>Your password is securely managed by Bashdat Plays.</small>
                 </div>
               </div>
 
@@ -8777,18 +8783,9 @@ function formatTime(seconds) {
 
               <button
                 className="primary"
-                onClick={() => {
-                  const savedAccount = JSON.parse(
-                    localStorage.getItem('musicWorldArtistAccount') || 'null'
-                  );
-
-                  if (!savedAccount) {
-                    alert('No artist account found.');
-                    return;
-                  }
-
-                  if (savedAccount.password !== currentPassword) {
-                    alert('Current password is incorrect.');
+                onClick={async () => {
+                  if (!currentPassword || !newPassword || !confirmNewPassword) {
+                    alert('Please complete all password fields.');
                     return;
                   }
 
@@ -8802,22 +8799,47 @@ function formatTime(seconds) {
                     return;
                   }
 
-                  const updatedAccount = {
-                    ...savedAccount,
-                    password: newPassword
-                  };
+                  try {
+                    const { data: userData, error: userError } =
+                      await supabase.auth.getUser();
 
-                  localStorage.setItem(
-                    'musicWorldArtistAccount',
-                    JSON.stringify(updatedAccount)
-                  );
+                    const authenticatedUser = userData?.user;
 
-                  setCurrentPassword('');
-                  setNewPassword('');
-                  setConfirmNewPassword('');
-                  setChangePasswordOpen(false);
+                    if (userError || !authenticatedUser?.email) {
+                      alert('Please sign in again before changing your password.');
+                      return;
+                    }
 
-                  alert('Password changed successfully.');
+                    const { error: verifyError } =
+                      await supabase.auth.signInWithPassword({
+                        email: authenticatedUser.email,
+                        password: currentPassword
+                      });
+
+                    if (verifyError) {
+                      alert('Current password is incorrect.');
+                      return;
+                    }
+
+                    const { error: updateError } =
+                      await supabase.auth.updateUser({
+                        password: newPassword
+                      });
+
+                    if (updateError) {
+                      alert(updateError.message || 'Could not update your password.');
+                      return;
+                    }
+
+                    setCurrentPassword('');
+                    setNewPassword('');
+                    setConfirmNewPassword('');
+                    setChangePasswordOpen(false);
+
+                    alert('Your Bashdat Plays password was changed successfully.');
+                  } catch (error) {
+                    alert(error?.message || 'Something went wrong. Please try again.');
+                  }
                 }}
               >
                 Save New Password
@@ -8943,28 +8965,25 @@ function formatTime(seconds) {
             <section>
               <h2>Appearance</h2>
 
-              <button onClick={() => setTheme('dark')}>
-                🌙 Dark Theme
+              <button
+                className={theme === 'dark' ? 'selectedTheme' : ''}
+                onClick={() => setTheme('dark')}
+              >
+                ⚫ Bashdat Black {theme === 'dark' ? '✓' : ''}
               </button>
 
-              <button onClick={() => setTheme('light')}>
-                ☀️ Light Theme
+              <button
+                className={theme === 'midnight' ? 'selectedTheme' : ''}
+                onClick={() => setTheme('midnight')}
+              >
+                🌌 Midnight Blue {theme === 'midnight' ? '✓' : ''}
               </button>
 
-              <button onClick={() => setTheme('pink')}>
-                💗 Pink Theme
-              </button>
-
-              <button onClick={() => setTheme('red')}>
-                ❤️ Red Theme
-              </button>
-
-              <button onClick={() => setTheme('blue')}>
-                💙 Blue Theme
-              </button>
-
-              <button onClick={() => setTheme('midnight')}>
-                🌌 Midnight Theme
+              <button
+                className={theme === 'light' ? 'selectedTheme' : ''}
+                onClick={() => setTheme('light')}
+              >
+                ☀️ Pure Light {theme === 'light' ? '✓' : ''}
               </button>
             </section>
 

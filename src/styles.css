@@ -6900,3 +6900,85 @@ main.tabTransition {
   border-left: 3px solid #e50914;
   transform: translateX(3px);
 }
+
+
+/* Bashdat Plays: refined three-theme settings */
+.settings .selectedTheme {
+  border: 1px solid #e50914 !important;
+  box-shadow: 0 0 0 1px rgba(229, 9, 20, .18);
+  font-weight: 700;
+}
+
+[data-theme="dark"] {
+  background: #090909;
+  color: #f5f5f5;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .app {
+  background: #090909;
+  color: #f5f5f5;
+}
+
+[data-theme="midnight"] {
+  background: #080d1b;
+  color: #f1f4ff;
+}
+
+[data-theme="midnight"] body,
+[data-theme="midnight"] .app {
+  background: #080d1b;
+  color: #f1f4ff;
+}
+
+[data-theme="light"] {
+  background: #f5f2ec;
+  color: #242424;
+}
+
+[data-theme="light"] body,
+[data-theme="light"] .app {
+  background: #f5f2ec;
+  color: #242424;
+}
+
+[data-theme="light"] .track,
+[data-theme="light"] .row,
+[data-theme="light"] .profile,
+[data-theme="light"] .empty,
+[data-theme="light"] .continent,
+[data-theme="light"] .settingsCard,
+[data-theme="light"] .settings button,
+[data-theme="light"] .searchResult,
+[data-theme="light"] .accountForm input,
+[data-theme="light"] .searchBox input,
+[data-theme="light"] .artistProfileSection,
+[data-theme="light"] .artistProfileFields input,
+[data-theme="light"] .artistProfileFields textarea,
+[data-theme="light"] .artistProfileFields select {
+  background: #fffdf9;
+  color: #242424;
+  border-color: #ded8ce;
+}
+
+[data-theme="light"] .trackInfo span,
+[data-theme="light"] .meta span,
+[data-theme="light"] .stats span,
+[data-theme="light"] .artistProfileSection small {
+  color: #706b63;
+}
+
+[data-theme="light"] .stats > div {
+  background: #eae5dc;
+}
+
+[data-theme="light"] .searchOverlay {
+  background: #f5f2ec;
+  color: #242424;
+}
+
+[data-theme="light"] .settings .selectedTheme {
+  background: #fff0ef;
+  color: #a80710;
+  border-color: #d71920 !important;
+}
