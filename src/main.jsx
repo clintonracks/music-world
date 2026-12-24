@@ -3,6 +3,8 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import musicWorldLogo from '../music-world-icon.png';
+import bashdatSplash from './assets/bashdat-splash.jpg';
+import notilCLogo from './assets/notil-c-logo.jpg';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerPlugin, Capacitor } from '@capacitor/core';
@@ -2456,6 +2458,7 @@ const [offlineSongs, setOfflineSongs] = useState(() => {
 });
   const [onlineMusicLoading, setOnlineMusicLoading] = useState(false);
   const [onlineMusicError, setOnlineMusicError] = useState('');
+  const [initialMusicLoadComplete, setInitialMusicLoadComplete] = useState(false);
 const [offlineMusicLoading, setOfflineMusicLoading] = useState(false);
   const [offlineMusicOpen, setOfflineMusicOpen] = useState(false);
 
@@ -2736,6 +2739,7 @@ async function loadOnlineSongs() {
       );
     } finally {
       setOnlineMusicLoading(false);
+      setInitialMusicLoadComplete(true);
     }
   }
 
@@ -4037,6 +4041,28 @@ function formatTime(seconds) {
     }
 
     setTab('Discover');
+  }
+
+  if (!initialMusicLoadComplete) {
+    return (
+      <div className="brandSplash" role="status" aria-live="polite">
+        <div className="brandSplashContent">
+          <img
+            src={bashdatSplash}
+            alt="Bashdat Plays"
+            className="brandSplashArtwork"
+          />
+          <div className="brandSplashCompany">
+            <span>from</span>
+            <img src={notilCLogo} alt="NOTIL C" />
+          </div>
+          <div className="brandSplashLoading">
+            <span className="brandSplashSpinner" />
+            <span>Loading your music...</span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -7295,3 +7295,103 @@ main.tabTransition {
     font-size: 34px;
   }
 }
+
+
+/* Bashdat Plays branded startup splash */
+.brandSplash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(120, 120, 120, 0.13), transparent 55%),
+    #050505;
+  color: #fff;
+}
+
+.brandSplashContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  animation: brandSplashAppear 650ms ease-out both;
+}
+
+.brandSplashArtwork {
+  display: block;
+  width: auto;
+  max-width: min(88vw, 390px);
+  max-height: 58vh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.brandSplashCompany {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.brandSplashCompany > span {
+  color: #a5a5a5;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: lowercase;
+}
+
+.brandSplashCompany img {
+  display: block;
+  width: 116px;
+  max-height: 54px;
+  object-fit: contain;
+}
+
+.brandSplashLoading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+  color: #bdbdbd;
+  font-size: 13px;
+  letter-spacing: 0.35px;
+}
+
+.brandSplashSpinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #d83232;
+  border-radius: 50%;
+  animation: brandSplashSpin 800ms linear infinite;
+}
+
+@keyframes brandSplashSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes brandSplashAppear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-height: 600px) {
+  .brandSplashArtwork {
+    max-height: 48vh;
+  }
+
+  .brandSplashCompany {
+    margin-top: 12px;
+  }
+
+  .brandSplashLoading {
+    margin-top: 18px;
+  }
+}
