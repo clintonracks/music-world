@@ -2077,7 +2077,7 @@ async function openPublicArtist(artist) {
       artist.listeners ||
       0,
     streams: artist.streams || 0,
-    verified: artist.verified === true,
+    verified: false,
     releases: []
   };
 
@@ -2292,6 +2292,7 @@ async function openPublicArtist(artist) {
       current
         ? {
             ...current,
+            verified: songsWithStats.length > 0,
             releases: publicReleases,
             songs: songsWithStats
           }
@@ -2337,6 +2338,7 @@ const [accountInfoOpen, setAccountInfoOpen] = useState(false);
   const [risingArtists, setRisingArtists] = useState([]);
   const [discoverArtists, setDiscoverArtists] = useState([]);
   const [discoverArtistProfiles, setDiscoverArtistProfiles] = useState([]);
+  const [pulseIndex, setPulseIndex] = useState(0);
   const [listenerCountryPreference, setListenerCountryPreference] = useState('');
 
 
@@ -2402,6 +2404,47 @@ const [accountInfoOpen, setAccountInfoOpen] = useState(false);
       : spotlightWeekday === 'Friday'
         ? '🎤 Featured Artist'
         : '✨ Discover New Artists';
+
+  const pulseItems = [
+    {
+      id: 'bashdat-original',
+      type: 'official',
+      eyebrow: 'BASHDAT ORIGINAL',
+      title: 'Feel the Pulse',
+      description: 'Discover new sounds, meet artists and experience what is happening across Bashdat Plays.',
+      actionLabel: 'EXPLORE MUSIC'
+    },
+    ...discoverArtists.slice(0, 3).map(artist => ({
+      id: `artist-${artist.id}`,
+      type: 'artist',
+      artist,
+      eyebrow: 'ARTIST FEATURE',
+      title: artist.name || 'Discover an Artist',
+      description: [artist.genre, artist.country].filter(Boolean).join(' · ') || 'Meet an artist on Bashdat Plays.',
+      actionLabel: 'VIEW ARTIST'
+    })),
+    ...onlineSongs.slice(0, 3).map(song => ({
+      id: `song-${song.id}`,
+      type: 'song',
+      song,
+      eyebrow: 'MUSIC FEATURE',
+      title: song.title || 'Discover a New Song',
+      description: song.artist || 'Listen on Bashdat Plays.',
+      actionLabel: 'PLAY SONG'
+    }))
+  ];
+
+  const activePulse = pulseItems[pulseIndex % pulseItems.length];
+
+  useEffect(() => {
+    if (pulseItems.length < 2) return;
+
+    const timer = setInterval(() => {
+      setPulseIndex(current => (current + 1) % pulseItems.length);
+    }, 6000);
+
+    return () => clearInterval(timer);
+  }, [pulseItems.length]);
 const [offlineSongs, setOfflineSongs] = useState(() => {
   try {
     return JSON.parse(
@@ -6836,6 +6879,88 @@ function formatTime(seconds) {
           <>
             <Title title="Explore the World" />
 
+            <section className="bashdatPulse" aria-label="Bashdat Pulse">
+              <div className="bashdatPulseHeading">
+                <div>
+                  <span className="bashdatPulseKicker">DISCOVER WHAT'S MOVING</span>
+                  <h2><span className="bashdatPulseMark">●</span> Bashdat Pulse</h2>
+                </div>
+                <span className="bashdatPulseLive">PULSE</span>
+              </div>
+
+              {activePulse && (
+                <button
+                  type="button"
+                  className={`bashdatPulseFeature bashdatPulseFeature-${activePulse.type}`}
+                  key={activePulse.id}
+                  onClick={() => {
+                    if (activePulse.type === 'artist') {
+                      openPublicArtist(activePulse.artist);
+                    } else if (activePulse.type === 'song') {
+                      const song = activePulse.song;
+                      if (!song.audioUrl) {
+                        alert('This song is not available for playback yet.');
+                        return;
+                      }
+                      startSong({
+                        ...song,
+                        uri: song.audioUrl,
+                        title: song.title,
+                        artist: song.artist,
+                        album: 'Bashdat Plays',
+                        artwork: song.artworkUrl
+                      });
+                    } else {
+                      setTab('Search');
+                    }
+                  }}
+                  aria-label={`${activePulse.actionLabel}: ${activePulse.title}`}
+                >
+                  {activePulse.type === 'artist' && activePulse.artist.photo ? (
+                    <img className="bashdatPulseImage" src={activePulse.artist.photo} alt="" />
+                  ) : activePulse.type === 'song' && activePulse.song.artworkUrl ? (
+                    <img className="bashdatPulseImage" src={activePulse.song.artworkUrl} alt="" />
+                  ) : null}
+
+                  <span className="bashdatPulseOverlay"></span>
+                  <span className="bashdatPulseContent">
+                    <small className="bashdatPulseEyebrow">{activePulse.eyebrow}</small>
+                    <strong>{activePulse.title}</strong>
+                    <span className="bashdatPulseDescription">{activePulse.description}</span>
+                    <span className="bashdatPulseAction">{activePulse.actionLabel} <span aria-hidden="true">↗</span></span>
+                  </span>
+                  <span className="bashdatPulseDecor" aria-hidden="true">P</span>
+                </button>
+              )}
+
+              <div className="bashdatPulseControls">
+                <div className="bashdatPulseDots" aria-label="Choose Pulse feature">
+                  {pulseItems.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`bashdatPulseDot${index === pulseIndex % pulseItems.length ? ' active' : ''}`}
+                      onClick={() => setPulseIndex(index)}
+                      aria-label={`Show feature ${index + 1}`}
+                      aria-current={index === pulseIndex % pulseItems.length ? 'true' : undefined}
+                    />
+                  ))}
+                </div>
+                <div className="bashdatPulseArrows">
+                  <button
+                    type="button"
+                    onClick={() => setPulseIndex(current => (current - 1 + pulseItems.length) % pulseItems.length)}
+                    aria-label="Previous Pulse feature"
+                  >‹</button>
+                  <button
+                    type="button"
+                    onClick={() => setPulseIndex(current => (current + 1) % pulseItems.length)}
+                    aria-label="Next Pulse feature"
+                  >›</button>
+                </div>
+              </div>
+            </section>
+
             <Section title="Online Music">
               {onlineMusicLoading ? (
                 <div className="empty">
@@ -8106,10 +8231,27 @@ function formatTime(seconds) {
                   {publicArtist.verified && (
                     <span
                       className="publicArtistVerified"
-                      title="Verified Bashdat Plays artist"
-                      aria-label="Verified artist"
+                      title="BASHDAT VERIFIED"
+                      aria-label="Bashdat Verified artist"
                     >
-                      ✓
+                      <svg
+                        viewBox="0 0 100 100"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M50 3 L60 10 L73 7 L79 20 L91 26 L89 40 L98 50 L90 61 L93 74 L80 80 L74 93 L60 89 L50 98 L39 90 L26 93 L20 80 L7 74 L11 60 L2 50 L10 39 L7 26 L20 20 L26 7 L40 11 Z"
+                          fill="#E31B23"
+                        />
+                        <path
+                          d="M29 51 L43 65 L72 34"
+                          fill="none"
+                          stroke="#FFFFFF"
+                          strokeWidth="9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </span>
                   )}
                 </h1>
